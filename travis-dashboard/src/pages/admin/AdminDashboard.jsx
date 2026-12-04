@@ -1,4 +1,3 @@
-// src/pages/admin/AdminLayout.jsx
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
@@ -29,7 +28,7 @@ function Clock() {
   );
 }
 
-export default function AdminDashboard() {
+export default function AdminLayout() {
   const navigate = useNavigate();
   const { theme, toggle } = useTheme();
 

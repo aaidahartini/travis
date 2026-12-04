@@ -1,4 +1,3 @@
-// src/hooks/useDb.js   (new folder: src/hooks)
 import { useEffect, useState } from "react";
 import { ref, onValue } from "firebase/database";
 import { db } from "../firebase";

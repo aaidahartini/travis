@@ -2,15 +2,20 @@ import {
   BrowserRouter,
   Routes,
   Route,
-
+  Navigate,
 } from "react-router-dom";
 
 import { AuthProvider } from "./context/AuthContext";
 
 import CommuterPage from "./pages/CommuterPage";
 import AdminLoginPage from "./pages/AdminLoginPage";
-import AdminDashboard from "./pages/AdminDashboard";
-
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminOverview from "./pages/admin/AdminOverview";
+import TrendAnalysis from "./pages/admin/TrendAnalysis";
+import SensorNodes from "./pages/admin/SensorNodes";
+import Locations from "./pages/admin/Locations";
+import Thresholds from "./pages/admin/Thresholds";
+import AccessApproval from "./pages/admin/AccessApproval";
 import ProtectedRoute from "./components/common/ProtectedRoute";
 
 function App(){
@@ -26,14 +31,21 @@ function App(){
           element={<AdminLoginPage/>} />
           
         <Route 
-          path="/admin/dashboard"
+          path="/admin"
           element={
             <ProtectedRoute allowedRoles={["role_admin"]}>
               <AdminDashboard/>
             </ProtectedRoute>
           }
           />
-
+          <Route index element={<Navigate to="overview" replace />} />
+          <Route path="admin-dashboard" element={<AdminDashboard />} />
+          <Route path="overview"   element={<AdminOverview />} />
+          <Route path="trends-analysis"     element={<TrendAnalysis />} />
+          <Route path="sensors-nodes"    element={<SensorNodes />} />
+          <Route path="locations"  element={<Locations />} />
+          <Route path="thresholds" element={<Thresholds />} />
+          <Route path="access-approvals"  element={<AccessApproval />} />
           <Route
             path="/authorities/dashboard"
             element={
