@@ -3,18 +3,19 @@ import { ref, onValue } from "firebase/database";
 import { db } from "../firebase";
 
 export function useDb(path) {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [state, setState] = useState({ data: null, loading: true, error: null });
 
   useEffect(() => {
+    setState({ data: null, loading: true, error: null });
     const unsubscribe = onValue(
       ref(db, path),
-      (snapshot) => { setData(snapshot.val()); setLoading(false); },
-      (err) => { setError(err); setLoading(false); }
+      (snap) => setState({ data: snap.val(), loading: false, error: null }),
+      (err) => setState({ data: null, loading: false, error: err })
     );
     return unsubscribe; // stop listening when the page closes
   }, [path]);
 
-  return { data, loading, error };
+  return state;
 }
+
+export default useDb;

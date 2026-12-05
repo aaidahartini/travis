@@ -23,7 +23,7 @@ function AdminLoginPage() {
             const profile = await login(email, password);
 
             if (profile.role_id === "role_admin"){
-                navigate("/admin/dashboard", {replace: true});
+                navigate("/admin/overview", {replace: true});
             }else if (profile.role_id === "role_authority"){
                 navigate("/authorities/dashboard",{replace: true});
                 }
