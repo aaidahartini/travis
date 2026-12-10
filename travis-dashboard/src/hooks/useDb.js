@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+ import { useEffect, useState } from "react";
 import { ref, onValue } from "firebase/database";
 import { db } from "../firebase";
 
@@ -12,7 +12,7 @@ export function useDb(path) {
       (snap) => setState({ data: snap.val(), loading: false, error: null }),
       (err) => setState({ data: null, loading: false, error: err })
     );
-    return unsubscribe; // stop listening when the page closes
+    return unsubscribe; 
   }, [path]);
 
   return state;
