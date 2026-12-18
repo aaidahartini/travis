@@ -36,7 +36,7 @@ export function AuthProvider({children}){
                     return;
                 }
                 try{
-                    const userRef = ref(db, 'users/${user.uid}');
+                    const userRef = ref(db, `users/${user.uid}`);
                     const snapshot = await get(userRef);
 
                     if (!snapshot.exists()){
@@ -78,9 +78,9 @@ export function AuthProvider({children}){
         const user = credential.user;
 
         try {
-            const snapshot = await get(ref(db,'users/${user.uid}'));
+            const snapshot = await get(ref(db, `users/${user.uid}`));
 
-            if (!snapshot.exist()){
+            if (!snapshot.exists()){
                 throw new Error ("Your account is not registered in the system");
             }
             const profile = snapshot.val();
@@ -88,7 +88,11 @@ export function AuthProvider({children}){
             if (profile.email !== user.email){
                 throw new Error ("Account email does not match the database system");
             }
-            if (!user.emailVerified){
+            // if (!user.emailVerified){
+            //     throw new Error("Please verify your email before logging in");
+            // }
+            if (profile.role_id !== "role_admin" && !user.emailVerified) {
+                await signOut(auth);
                 throw new Error("Please verify your email before logging in");
             }
             if (profile.approval_status !== "approved"){

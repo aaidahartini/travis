@@ -41,11 +41,11 @@ function App(){
           <Route index element={<Navigate to="overview" replace />} />
           <Route path="admin-dashboard" element={<AdminDashboard />} />
           <Route path="overview"   element={<AdminOverview />} />
-          <Route path="trends-analysis"     element={<TrendAnalysis />} />
-          <Route path="sensors-nodes"    element={<SensorNodes />} />
+          <Route path="trends"     element={<TrendAnalysis />} />
+          <Route path="sensors"    element={<SensorNodes />} />
           <Route path="locations"  element={<Locations />} />
           <Route path="thresholds" element={<Thresholds />} />
-          <Route path="access-approvals"  element={<AccessApproval />} />
+          <Route path="approvals"  element={<AccessApproval />} />
           <Route
             path="/authorities/dashboard"
             element={

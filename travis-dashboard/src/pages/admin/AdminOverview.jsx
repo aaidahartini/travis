@@ -1,85 +1,62 @@
-import { useEffect, useState } from "react";
-import { useDb } from "../../hooks/useDb";
-import SummaryCard from "../../components/common/SummaryCard";
+// src/pages/admin/AdminOverview.jsx
+import { Radio, AlertTriangle, MapPin, Activity } from "lucide-react";
+import PageHeader from "../../components/admin/PageHeader";
+import CongestionBar from "../../components/admin/CongestionBar";
+import { mockLocations, mockSensors, ONLINE_LIMIT_SEC } from "../../data/mockAdmin";
 import { calcFlow, getStatus, getColor } from "../../utils/congestion";
 
-const ONLINE_WITHIN_SEC = 180; // no reading for 3 minutes = offline (nodes send every 1 minute)
+function Stat({ label, value, icon: Icon, danger }) {
+  return (
+    <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+      <div className="flex items-start justify-between text-sm text-gray-500 dark:text-gray-400">
+        <span>{label}</span>
+        <Icon size={18} />
+      </div>
+      <p className={`mt-3 text-3xl font-bold ${danger ? "text-red-600" : ""}`}>{value}</p>
+    </div>
+  );
+}
 
 export default function AdminOverview() {
-  const { data: sensors } = useDb("sensors");
-  const { data: segments } = useDb("route_segments");
-  const { data: latest } = useDb("latest");
-  const { data: thresholds } = useDb("thresholds");
+  // Online/offline is derived from how old the last reading is.
+  const online = mockSensors.filter((s) => s.lastReadingSec < ONLINE_LIMIT_SEC).length;
+  const offline = mockSensors.length - online;  
 
-  // Re-check "online" every 15 s even if no new data arrives
-  const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
-  useEffect(() => {
-    const id = setInterval(() => setNowSec(Math.floor(Date.now() / 1000)), 15000);
-    return () => clearInterval(id);
-  }, []);
-
-  const t = thresholds ?? undefined; // undefined falls back to the defaults
-
-  const rows = Object.entries(sensors || {}).map(([id, s]) => {
-    const reading = latest?.[id];
-    const online = Boolean(reading) && nowSec - reading.timestamp < ONLINE_WITHIN_SEC;
-    const congestion = reading ? calcFlow(reading.vehicle_count, s.max_capacity) : null;
-    return {
-      id,
-      location: segments?.[s.segment_id]?.name ?? "Unassigned",
-      online,
-      count: reading?.vehicle_count ?? "—",
-      congestion,
-      status: congestion === null ? null : getStatus(congestion, t),
-      color: congestion === null ? null : getColor(congestion, t),
-      updated: reading ? new Date(reading.timestamp * 1000).toLocaleTimeString() : "—",
-    };
+  // Congestion % and status are derived from count and capacity, never typed in.
+  const rows = mockLocations.map((l) => {
+    const pct = calcFlow(l.vehicles, l.capacity);
+    return { ...l, pct, status: getStatus(pct), color: getColor(pct) };
   });
-
-  const onlineCount = rows.filter((r) => r.online).length;
-  const critical = rows.filter((r) => r.online && r.status === "Heavy").length;
+  const critical = rows.filter((r) => r.status === "Heavy").length;
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-xl font-bold">Overview</h2>
+    <div>
+      <PageHeader title="Admin Overview" subtitle="System health and live congestion summary." />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryCard title="Sensors (total)" value={rows.length} />
-        <SummaryCard title="Sensors online" value={`${onlineCount} / ${rows.length}`} />
-        <SummaryCard title="Monitored locations" value={Object.keys(segments || {}).length} />
-        <SummaryCard title="Critical locations" value={critical} />
+        <Stat label="Sensor Nodes Online" value={`${online}/${mockSensors.length}`} icon={Radio} />
+        <Stat label="Offline Sensors" value={offline} icon={AlertTriangle} danger={offline > 0} />
+        <Stat label="Monitored Locations" value={rows.length} icon={MapPin} />
+        <Stat label="Critical Areas" value={critical} icon={Activity} danger={critical > 0} />
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-900 dark:text-slate-400">
-            <tr>
-              <th className="px-4 py-3">Location</th>
-              <th className="px-4 py-3">Sensor</th>
-              <th className="px-4 py-3">Vehicles</th>
-              <th className="px-4 py-3">Congestion</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Last update</th>
-              <th className="px-4 py-3">Node</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-t border-slate-200 dark:border-slate-700">
-                <td className="px-4 py-3">{r.location}</td>
-                <td className="px-4 py-3 font-mono">{r.id}</td>
-                <td className="px-4 py-3">{r.count}</td>
-                <td className="px-4 py-3">{r.congestion === null ? "—" : `${r.congestion}%`}</td>
-                <td className="px-4 py-3 font-semibold" style={{ color: r.color ?? undefined }}>{r.status ?? "No data"}</td>
-                <td className="px-4 py-3">{r.updated}</td>
-                <td className="px-4 py-3">
-                  <span className={`mr-2 inline-block h-2.5 w-2.5 rounded-full ${r.online ? "bg-green-500" : "bg-slate-400"}`} />
-                  {r.online ? "Online" : "Offline"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="mt-6 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+        <h3 className="mb-4 font-semibold">Live Location Status</h3>
+        <ul className="space-y-4">
+          {rows.map((r) => (
+            <li key={r.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 md:grid-cols-[2fr_80px_3fr_150px]">
+              <span className="flex items-center gap-2 font-semibold">
+                <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: r.color }} />
+                {r.name}
+              </span>
+              <span className="text-sm text-gray-500 dark:text-gray-400">{r.vehicles} veh</span>
+              <div className="col-span-2 md:col-span-1"><CongestionBar pct={r.pct} color={r.color} /></div>
+              <span className="text-right text-sm font-semibold" style={{ color: r.color }}>
+                {r.pct}% · {r.status}
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );
