@@ -15,8 +15,9 @@ import{
 import {ref, get} from "firebase/database";
 
 import {auth, db} from "../firebase";
-
+import { setPersistence, inMemoryPersistence, browserLocalPersistence } from "firebase/auth";
 const AuthContext = createContext(null);
+const STRICT_NAVIGATION = true;
 
 export function AuthProvider({children}){
     const [currentUser, setCurrentUser] = useState(null);
@@ -73,6 +74,7 @@ export function AuthProvider({children}){
     },[]);
 
     async function login(email, password){
+        await setPersistence(auth, STRICT_NAVIGATION ? inMemoryPersistence : browserLocalPersistence);
         const credential = await signInWithEmailAndPassword(auth, email, password);
         
         const user = credential.user;

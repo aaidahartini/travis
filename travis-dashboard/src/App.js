@@ -7,6 +7,7 @@ import {
 
 import { AuthProvider } from "./context/AuthContext";
 
+import AdminLayout from "./pages/admin/AdminLayout";
 import CommuterPage from "./pages/CommuterPage";
 import AdminLoginPage from "./pages/AdminLoginPage";
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -21,7 +22,7 @@ import ProtectedRoute from "./components/common/ProtectedRoute";
 function App(){
   return(
     <AuthProvider>
-         <BrowserRouter>
+      <BrowserRouter>
       <Routes>
         <Route path="/" element={<CommuterPage />} />
 
@@ -29,23 +30,25 @@ function App(){
         <Route 
           path="/admin/login" 
           element={<AdminLoginPage/>} />
-          
+        {/* Security purposes for admin*/}
+        
         <Route 
           path="/admin"
           element={
             <ProtectedRoute allowedRoles={["role_admin"]}>
-              <AdminDashboard/>
+              <AdminLayout />
             </ProtectedRoute>
           }
-          />
+          >
           <Route index element={<Navigate to="overview" replace />} />
-          <Route path="admin-dashboard" element={<AdminDashboard />} />
+          <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="overview"   element={<AdminOverview />} />
           <Route path="trends"     element={<TrendAnalysis />} />
           <Route path="sensors"    element={<SensorNodes />} />
           <Route path="locations"  element={<Locations />} />
           <Route path="thresholds" element={<Thresholds />} />
           <Route path="approvals"  element={<AccessApproval />} />
+        </Route>
           <Route
             path="/authorities/dashboard"
             element={
@@ -54,6 +57,7 @@ function App(){
               </ProtectedRoute>
             }
             />
+            <Route path="*" element={<Navigate to="/" replace />} />
             <Route 
               path="/unauthorized"
               element={

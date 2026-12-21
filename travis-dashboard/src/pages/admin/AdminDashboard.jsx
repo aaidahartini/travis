@@ -1,4 +1,3 @@
-// src/pages/admin/AdminDashboard.jsx
 import { ShieldCheck } from "lucide-react";
 import { auth } from "../../firebase";
 import PageHeader from "../../components/admin/PageHeader";

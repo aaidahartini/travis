@@ -2,38 +2,48 @@ import { useEffect, useState } from "react";
 import { ref, set } from "firebase/database";
 import { db } from "../../firebase";
 import useDb from "../../hooks/useDb";
+import PageHeader from "../../components/admin/PageHeader";
+import { inputCls, primaryBtn, ghostBtn } from "../../components/admin/userInterface";
 import { DEFAULT_THRESHOLDS, buildThresholds, getColor } from "../../utils/congestion";
 
+const rows = [
+  { key: "free_flow", label: "Free Flow / Light" },
+  { key: "moderate",  label: "Moderate Traffic" },
+  { key: "heavy",     label: "Heavy Traffic" },
+];
+
 export default function Thresholds({ readOnly = false }) {
-  const { data, loading, error } = useDb("thresholds"); // null if node doesn't exist yet
+  const { data, loading, error } = useDb("thresholds"); // null if the node doesn't exist yet
   const [freeMax, setFreeMax] = useState(39);
   const [modMax, setModMax] = useState(74);
   const [msg, setMsg] = useState(null);
 
-  // When Firebase data arrives (or doesn't exist), fill the form.
+  // When Firebase data arrives (or is missing), fill the form
   useEffect(() => {
     const t = data || DEFAULT_THRESHOLDS;
     setFreeMax(t.free_flow.max);
     setModMax(t.moderate.max);
   }, [data]);
 
-  // Only the two upper limits are typed in; the minimums are derived,
-  // so ranges can never overlap or leave a gap.
   const valid = Number.isInteger(freeMax) && Number.isInteger(modMax)
     && freeMax >= 1 && modMax > freeMax && modMax <= 99;
   const preview = buildThresholds(freeMax, modMax);
 
+  const maxFields = {
+    free_flow: { value: freeMax, set: setFreeMax },
+    moderate:  { value: modMax,  set: setModMax },
+    heavy: null, // always 100
+  };
+
   const save = async () => {
     if (!valid) return;
     try {
-      await set(ref(db, "thresholds"), preview); // creates the node if missing
+      await set(ref(db, "thresholds"), preview);
       setMsg({ ok: true, text: "Thresholds saved." });
     } catch (e) {
       setMsg({ ok: false, text: e.message });
     }
   };
-
-  // Reset only refills the form; the admin still has to press Save.
   const reset = () => {
     setFreeMax(DEFAULT_THRESHOLDS.free_flow.max);
     setModMax(DEFAULT_THRESHOLDS.moderate.max);
@@ -43,53 +53,43 @@ export default function Thresholds({ readOnly = false }) {
   if (loading) return <p>Loading thresholds…</p>;
   if (error) return <p className="text-red-600">Cannot read thresholds: {error.message}</p>;
 
-  const rows = [
-    { key: "free_flow", label: "Free Flow" },
-    { key: "moderate",  label: "Moderate" },
-    { key: "heavy",     label: "Heavy" },
-  ];
-
-  const input = "w-24 rounded-lg border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-700";
-
   return (
-    <div className="max-w-xl space-y-4">
-      <h2 className="text-xl font-bold">Congestion Thresholds</h2>
-      <p className="text-sm text-gray-500 dark:text-gray-400">
-        Congestion % = vehicle count ÷ max capacity × 100. These limits decide the status label and colour.
-      </p>
+    <div className="max-w-3xl">
+      <PageHeader title="Congestion Thresholds"
+        subtitle="Define the congestion percentage ranges that classify traffic as Free Flow, Moderate, or Heavy." />
 
-      <div className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
-        {rows.map(({ key, label }) => (
-          <div key={key} className="flex items-center justify-between">
-            <span className="flex items-center gap-2 font-medium">
-              <span className="h-3 w-3 rounded-full" style={{ background: getColor(preview[key].min, preview) }} />
-              {label}
-            </span>
-            <span className="text-sm tabular-nums">{preview[key].min}% – {preview[key].max}%</span>
-          </div>
-        ))}
+      <div className="space-y-4">
+        {rows.map(({ key, label }) => {
+          const ed = maxFields[key];
+          return (
+            <div key={key} className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800">
+              <div className="mb-3 flex items-center gap-2 font-semibold">
+                <span className="h-3 w-3 rounded-full" style={{ background: getColor(preview[key].min, preview) }} />
+                {label}
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <label className="text-sm font-medium">Minimum (%)
+                  <input type="number" className={`${inputCls} opacity-60`} value={preview[key].min} disabled />
+                </label>
+                <label className="text-sm font-medium">Maximum (%)
+                  <input type="number" className={inputCls}
+                    value={ed ? ed.value : 100}
+                    disabled={readOnly || !ed}
+                    onChange={(e) => ed.set(Number(e.target.value))} />
+                </label>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
-      <div className="flex flex-wrap items-end gap-4">
-        <label className="text-sm">Free Flow up to (%)
-          <input type="number" className={input} value={freeMax} disabled={readOnly}
-            onChange={(e) => setFreeMax(Number(e.target.value))} />
-        </label>
-        <label className="text-sm">Moderate up to (%)
-          <input type="number" className={input} value={modMax} disabled={readOnly}
-            onChange={(e) => setModMax(Number(e.target.value))} />
-        </label>
-      </div>
-
-      {!valid && <p className="text-sm text-red-600">Moderate limit must be higher than Free Flow, and below 100.</p>}
-      {msg && <p className={`text-sm ${msg.ok ? "text-green-600" : "text-red-600"}`}>{msg.text}</p>}
+      {!valid && <p className="mt-3 text-sm text-red-600">Moderate maximum must be higher than Free Flow maximum, and below 100.</p>}
+      {msg && <p className={`mt-3 text-sm ${msg.ok ? "text-green-600" : "text-red-600"}`}>{msg.text}</p>}
 
       {!readOnly && (
-        <div className="flex gap-2">
-          <button onClick={save} disabled={!valid}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-white disabled:opacity-40">Save Changes</button>
-          <button onClick={reset}
-            className="rounded-lg border border-gray-300 px-4 py-2 dark:border-gray-600">Reset</button>
+        <div className="mt-4 flex justify-end gap-2">
+          <button onClick={reset} className={ghostBtn}>Reset</button>
+          <button onClick={save} disabled={!valid} className={primaryBtn}>Save Changes</button>
         </div>
       )}
     </div>

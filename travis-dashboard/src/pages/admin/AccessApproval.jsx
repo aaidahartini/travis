@@ -1,96 +1,99 @@
-import { useState } from "react";
 import { ref, update } from "firebase/database";
-import { db } from "../../firebase";
-import { useDb } from "../../hooks/useDb";
-import { useAuth } from "../../context/AuthContext";
+import { Check, X } from "lucide-react";
+import { auth, db } from "../../firebase";
+import useDb from "../../hooks/useDb";
+import PageHeader from "../../components/admin/PageHeader";
+import { tableWrap, th, td } from "../../components/admin/userInterface";
 
-const TABS = ["pending", "approved", "rejected"];
+const fmt = (ms) => (ms ? new Date(ms).toLocaleDateString() : "—");
 
-export default function AccessApproval() {
-  const { data, loading, error } = useDb("users");
-  const { currentUser } = useAuth();
-  const [tab, setTab] = useState("pending");
-  const [busyId, setBusyId] = useState(null);
-
-  const users = Object.entries(data || {})
-    .map(([uid, u]) => ({ uid, ...u, approval_status: u.approval_status ?? "pending" }))
-    .filter((u) => u.role_id !== "role_admin"); // admins are not approved here
-
-  const count = (status) => users.filter((u) => u.approval_status === status).length;
-  const shown = users.filter((u) => u.approval_status === tab);
-
-  async function setStatus(uid, status) {
-    setBusyId(uid);
-    try {
-      await update(ref(db, `users/${uid}`), {
-        approval_status: status,
-        reviewed_by: currentUser.uid, // audit trail: who decided, and when
-        reviewed_at: Date.now(),
-      });
-    } catch (err) {
-      window.alert(err.message);
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  const btn = "rounded-md px-3 py-1 text-xs font-semibold text-white disabled:opacity-50";
-
+function Section({ title, rows, actions, dateLabel, dateKey, empty }) {
   return (
-    <div>
-      <h2 className="mb-4 text-xl font-bold">Access Approval</h2>
-
-      <div className="mb-4 flex gap-2">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium capitalize ${
-              tab === t ? "bg-blue-600 text-white" : "bg-white text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-            }`}
-          >
-            {t} ({count(t)})
-          </button>
-        ))}
-      </div>
-
-      {loading && <p className="text-sm text-slate-500">Loading…</p>}
-      {error && <p className="text-sm text-red-600">{error.message}</p>}
-
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
+    <section className="mb-6">
+      <h3 className="mb-2 font-semibold">{title} <span className="text-gray-500">({rows.length})</span></h3>
+      <div className={tableWrap}>
         <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-900 dark:text-slate-400">
+          <thead>
             <tr>
-              <th className="px-4 py-3">Organisation</th>
-              <th className="px-4 py-3">Email</th>
-              <th className="px-4 py-3">Email verified</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className={th}>Name</th><th className={th}>Email</th><th className={th}>Organization</th>
+              <th className={th}>Email Status</th><th className={th}>{dateLabel}</th>
+              <th className={`${th} text-right`}>Action</th>
             </tr>
           </thead>
           <tbody>
-            {shown.length === 0 && !loading && (
-              <tr><td colSpan={4} className="px-4 py-6 text-center text-slate-500">No {tab} requests.</td></tr>
-            )}
-            {shown.map((u) => (
-              <tr key={u.uid} className="border-t border-slate-200 dark:border-slate-700">
-                <td className="px-4 py-3">{u.organization || "—"}</td>
-                <td className="px-4 py-3">{u.email}</td>
-                <td className="px-4 py-3">{u.email_verified ? "Yes" : "No"}</td>
-                <td className="space-x-2 px-4 py-3 text-right">
-                  {u.approval_status !== "approved" && (
-                    <button disabled={busyId === u.uid} onClick={() => setStatus(u.uid, "approved")} className={`${btn} bg-green-600 hover:bg-green-700`}>Approve</button>
-                  )}
-                  {u.approval_status !== "rejected" && (
-                    <button disabled={busyId === u.uid} onClick={() => setStatus(u.uid, "rejected")} className={`${btn} bg-red-600 hover:bg-red-700`}>
-                      {u.approval_status === "approved" ? "Revoke" : "Reject"}
-                    </button>
-                  )}
+            {rows.map((u) => (
+              <tr key={u.uid} className="border-t border-gray-100 dark:border-gray-700">
+                <td className={`${td} font-semibold`}>{u.full_name || "—"}</td>
+                <td className={td}>{u.email}</td>
+                <td className={td}>{u.organization || "—"}</td>
+                <td className={td}>
+                  <span className={u.email_verified ? "text-green-600" : "text-yellow-600"}>
+                    {u.email_verified ? "Verified" : "Not verified"}
+                  </span>
                 </td>
+                <td className={td}>{fmt(u[dateKey])}</td>
+                <td className={`${td} text-right`}>{actions(u)}</td>
               </tr>
             ))}
+            {rows.length === 0 && (
+              <tr><td colSpan={6} className="px-4 py-6 text-center text-gray-500">{empty}</td></tr>
+            )}
           </tbody>
         </table>
       </div>
+    </section>
+  );
+}
+
+export default function AccessApproval() {
+  const { data, loading, error } = useDb("users");
+
+  // Authorities/town planners only; the admin account is not listed
+  const people = Object.entries(data || {})
+    .filter(([, u]) => u.role_id !== "role_admin")
+    .map(([uid, u]) => ({ uid, ...u, status: u.approval_status || "pending" }));
+
+  const decide = (uid, status) =>
+    update(ref(db, `users/${uid}`), {
+      approval_status: status,
+      reviewed_by: auth.currentUser?.email ?? "admin",
+      reviewed_at: Date.now(),
+    });
+
+  const btn = "inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold";
+  const approveBtn = (u) => (
+    <button onClick={() => decide(u.uid, "approved")} disabled={!u.email_verified}
+      title={u.email_verified ? "" : "Email must be verified first"}
+      className={`${btn} bg-slate-900 text-white disabled:opacity-40 dark:bg-white dark:text-slate-900`}>
+      <Check size={14} /> Approve
+    </button>
+  );
+  const rejectBtn = (u, label = "Reject") => (
+    <button onClick={() => decide(u.uid, "rejected")}
+      className={`${btn} ml-2 border border-gray-300 dark:border-gray-600`}>
+      <X size={14} /> {label}
+    </button>
+  );
+
+  return (
+    <div>
+      <PageHeader title="Access Approvals"
+        subtitle="Approve or reject Town Planner and Local Authority access requests. Users must verify their email before approval." />
+      {loading && <p>Loading…</p>}
+      {error && <p className="text-red-600">Cannot read requests: {error.message}</p>}
+
+      <Section title="Pending Requests" dateLabel="Submitted" dateKey="requested_at"
+        rows={people.filter((u) => u.status === "pending")}
+        actions={(u) => <>{approveBtn(u)}{rejectBtn(u)}</>}
+        empty="No pending requests." />
+      <Section title="Approved" dateLabel="Approved on" dateKey="reviewed_at"
+        rows={people.filter((u) => u.status === "approved")}
+        actions={(u) => rejectBtn(u, "Revoke")}
+        empty="No approved users yet." />
+      <Section title="Rejected" dateLabel="Rejected on" dateKey="reviewed_at"
+        rows={people.filter((u) => u.status === "rejected")}
+        actions={(u) => approveBtn(u)}
+        empty="No rejected requests." />
     </div>
   );
 }

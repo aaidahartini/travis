@@ -9,6 +9,8 @@ import LocationCard from "../components/common/LocationCard";
 import { locations, hourlyByLocation } from "../data/mockData";
 import { getStatus } from "../utils/congestion";
 
+import { Link } from "react-router-dom";
+
 function CommuterPage() {
   const [isDark, setIsDark] = useState(() => {
     const savedTheme = localStorage.getItem("travis-theme");
@@ -126,8 +128,14 @@ function CommuterPage() {
           ))}
         </div>
       </div>
+      
     </div>
+    
   );
 }
+<footer className="py-6 text-center text-xs text-gray-400">
+  TRAVIS · UNIMAS FYP 2026 ·{" "}
+  <Link to="/admin/login" className="opacity-60 hover:opacity-100 hover:underline">Admin</Link>
+</footer>
 
 export default CommuterPage;
