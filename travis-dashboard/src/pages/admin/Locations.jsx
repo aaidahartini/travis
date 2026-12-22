@@ -7,6 +7,7 @@ import Modal from "../../components/admin/Modal";
 import { inputCls, primaryBtn, ghostBtn, tableWrap, th, td } from "../../components/admin/userInterface";
 import useTrafficData from "../../hooks/useTrafficData";
 import { suggestCode } from "../../data/device";
+import { MessageDialog, ConfirmDialog } from "../../components/admin/Dialogs";
 
 function LocationForm({ initial, takenCodes, onClose }) {
   const editing = !!initial;
@@ -18,6 +19,7 @@ function LocationForm({ initial, takenCodes, onClose }) {
   const [lng, setLng] = useState(initial?.longitude ?? "");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  
 
   // While adding, keep suggesting an ID from the name until the admin types their own.
   const onName = (v) => {
@@ -81,11 +83,28 @@ function LocationForm({ initial, takenCodes, onClose }) {
 export default function Locations() {
   const { locations, sensors, loading, error } = useTrafficData();
   const [modal, setModal] = useState(null); // null = closed, { loc: null } = add, { loc } = edit
+  const [ dialog, setDialog ] = useState(null);
+  
+  const askRemove = (l) => {
+    const used =  sensors.filter((s) => s.segment_id === l.code).length;
+    if (used > 0) {
+      setDialog({
+        type: "info",
+        title: "Cannot remove location",
+        message: `${l.name} still has ${used} device(s). Remove them in Sensor Nodes first.`,
+      });
+    } else {
+      setDialog({type: "confirm", title: "Remove location?", message: `Are you sure you want to remove ${l.name}?`, onConfirm: () => doRemove(l)});
+    }
+  };
 
-  const removeLoc = async (l) => {
-    const used = sensors.filter((s) => s.segment_id === l.code).length;
-    if (used > 0) return window.alert(`${l.name} still has ${used} device(s). Remove them in Sensor Nodes first.`);
-    if (window.confirm(`Remove ${l.name}?`)) await remove(ref(db, `route_segments/${l.code}`));
+  const doRemove = async () => {
+    try {
+      await remove(ref(db, `route_segments/${modal.loc.code}`));
+      setModal(null);
+    } catch (err) {
+      setDialog({type: "info", title: "Error removing location", message: err.message});
+    }
   };
 
   return (
@@ -126,7 +145,7 @@ export default function Locations() {
                 <td className={`${td} font-semibold`} style={{ color: l.color }}>{l.status}</td>
                 <td className={`${td} space-x-3 text-right font-semibold`}>
                   <button onClick={() => setModal({ loc: l })}>Edit</button>
-                  <button onClick={() => removeLoc(l)}>Remove</button>
+                  <button onClick={() => askRemove(l)}>Remove</button>
                 </td>
               </tr>
             ))}

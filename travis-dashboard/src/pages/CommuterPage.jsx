@@ -76,6 +76,7 @@ function CommuterPage() {
   return (
     <div className={isDark ? "dark" : ""}>
       <div className="min-h-screen bg-slate-100 text-slate-900 transition-colors duration-300 dark:bg-slate-950 dark:text-slate-100">
+
         <Header isDark={isDark} onToggleTheme={toggleTheme} />
 
         <div className="grid grid-cols-1 gap-4 p-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -127,15 +128,14 @@ function CommuterPage() {
             />
           ))}
         </div>
+        <footer className="py-6 text-center text-xs text-gray-400">
+          TRAVIS · UNIMAS FYP 2026 ·{" "}
+          <Link to="/admin/login" className="opacity-60 hover:opacity-100 hover:underline">Admin</Link>
+        </footer>
       </div>
-      
     </div>
-    
   );
 }
-<footer className="py-6 text-center text-xs text-gray-400">
-  TRAVIS · UNIMAS FYP 2026 ·{" "}
-  <Link to="/admin/login" className="opacity-60 hover:opacity-100 hover:underline">Admin</Link>
-</footer>
+
 
 export default CommuterPage;

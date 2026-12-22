@@ -83,7 +83,7 @@ export default function AdminLayout() {
             aria-expanded={open}
             className="rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-gray-700"
           >
-          <Menu size={20} />
+          <Menu size={24} />
           </button>
           <div className="flex items-baseline gap-2">
             <h1 className="text-lg font-extrabold tracking-tight">TRAVIS</h1>
@@ -98,7 +98,7 @@ export default function AdminLayout() {
             aria-label="Toggle dark or light mode"
             className="rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-gray-700"
           >
-            {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+            {theme === "dark" ? <Sun size={22} /> : <Moon size={22} />}
           </button>
         </div>
       </header>
