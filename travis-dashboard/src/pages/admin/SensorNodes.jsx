@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ref, set, update } from "firebase/database";
+import { ref, set, update, remove } from "firebase/database";
 import { db } from "../../firebase";
 import PageHeader from "../../components/admin/PageHeader";
 import Modal from "../../components/admin/Modal";
@@ -76,18 +76,49 @@ function AddSensorForm({ locations, sensors, onClose }) {
 function ConfigureForm({ sensor, locationName, onClose }) {
   const [cap, setCap] = useState(sensor.max_capacity ?? 20);
   const [error, setError] = useState("");
+  const [confirming, setConfirming] = useState(false);
+
+  const friendly = (err) =>
+    err.message.includes("PERMISSION_DENIED")
+      ? "Permission denied by the Firebase rules. Check that 'sensors' and 'latest' allow admin writes."
+      : err.message;
 
   const save = async () => {
     if (!(Number(cap) > 0)) return setError("Max capacity must be more than 0.");
-    await update(ref(db, `sensors/${sensor.id}`), { max_capacity: Number(cap) });
-    onClose();
+    try {
+      await update(ref(db, `sensors/${sensor.id}`), { max_capacity: Number(cap) });
+      onClose();
+    } catch (err) {
+      setError(friendly(err));
+    }
   };
+
   const removeIt = async () => {
-    if (!window.confirm(`Remove ${sensor.id}?`)) return;
-    // one write that deletes the device and its latest reading together
-    await update(ref(db), { [`sensors/${sensor.id}`]: null, [`latest/${sensor.id}`]: null });
+    try {
+      await remove(ref(db, `sensors/${sensor.id}`));
+    }catch (err){
+      setConfirming(false);
+      return setError(`Could not remove the device (sensors): ${err.message}`);
+    }
+    try{
+      await remove(ref(db, `latest/${sensor.id}`));
+    } catch (err){
+      console.warn("latest cleanup failed", err);
+    }
     onClose();
   };
+
+  if (confirming) {
+    return (
+      <div className="space-y-4 text-sm">
+        <p>Remove <span className="font-mono font-bold">{sensor.id}</span>? Its latest reading is deleted too.</p>
+        <div className="flex justify-end gap-2">
+          <button onClick={() => setConfirming(false)} className={ghostBtn}>Cancel</button>
+          <button onClick={removeIt} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white">Remove</button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3 text-sm">
@@ -101,7 +132,7 @@ function ConfigureForm({ sensor, locationName, onClose }) {
       )}
       {error && <p className="text-red-600">{error}</p>}
       <div className="flex justify-between pt-2">
-        <button onClick={removeIt} className={dangerBtn}>Remove device</button>
+        <button onClick={() => setConfirming(true)} className={dangerBtn}>Remove device</button>
         <div className="flex gap-2">
           <button onClick={onClose} className={ghostBtn}>Close</button>
           {sensor.type === "ultrasonic" && <button onClick={save} className={primaryBtn}>Save</button>}

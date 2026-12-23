@@ -161,6 +161,12 @@ export default function Locations() {
           <LocationForm initial={modal.loc} takenCodes={locations.map((l) => l.code)} onClose={() => setModal(null)} />
         </Modal>
       )}
+      {dialog?.type === "info" && (
+        <MessageDialog title={dialog.title} message={dialog.message} onClose={() => setDialog(null)} />
+      )}
+      {dialog?.type === "confirm" && (
+        <ConfirmDialog title={dialog.title} message={`Remove ${dialog.loc.name}? This cannot be undone.`} confirmLabel="Remove" onConfirm={doRemove} onClose={() => setDialog(null)} />
+      )}
     </div>
   );
 }

@@ -12,7 +12,7 @@ import{
 
 } from "firebase/auth"
 
-import {ref, get} from "firebase/database";
+import {ref, get, update} from "firebase/database";
 
 import {auth, db} from "../firebase";
 import { setPersistence, inMemoryPersistence, browserLocalPersistence } from "firebase/auth";
@@ -47,7 +47,7 @@ export function AuthProvider({children}){
 
                     const validRole = profile.role_id === "role_admin" || profile.role_id === "role_authority";
                     const approved = profile.approval_status === "approved";
-                    const verified = user.emailVerified === true;
+                    const verified = profile.role_id === "role_admin" || user.emailVerified === true;
                     const emailMatches = profile.email === user.email;
 
                     if (!validRole || !approved || !verified || !emailMatches){
@@ -70,7 +70,7 @@ export function AuthProvider({children}){
                 }
             }
         );
-        return () => unsubscribe;
+        return unsubscribe;
     },[]);
 
     async function login(email, password){
@@ -104,6 +104,18 @@ export function AuthProvider({children}){
                 profile.role_id !== "role_admin" && profile.role_id !=="role_authority"
             ){
                 throw new Error("Your account does not have dashboard access.");
+            }
+
+            if (profile.role_id === "role_admin"){
+                try {
+                    await update(ref(db, `users/${user.uid}`),{
+                        email: user.email,
+                        last_sign_in: Date.now(),
+                        created_at: profile._at ?? Date.parse(user.metadata.creationTime),
+                    });
+                } catch (e){
+                    console.warn("Could not save sign-in info", e);
+                }
             }
 
             setCurrentUser(user);
