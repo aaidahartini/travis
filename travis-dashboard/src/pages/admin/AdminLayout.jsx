@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import {
-  Menu, LayoutDashboard, TrendingUp, Radio, MapPin, SlidersHorizontal,
-  UserCheck, LogOut, Sun, Moon, ArrowLeft, ShieldCheck,
+  LayoutDashboard, TrendingUp, Radio, MapPin, SlidersHorizontal,
+  UserCheck, LogOut, ArrowLeft, ShieldCheck,
 } from "lucide-react";
 import { auth } from "../../firebase";
 import useDb from "../../hooks/useDb";
 import useTheme from "../../hooks/useTheme";
+import pageHeader  from "../../components/admin/PageHeader";
 
 const links = [
   { to: "/admin/overview",   label: "Overview",         icon: LayoutDashboard },
@@ -18,20 +19,6 @@ const links = [
   { to: "/admin/approvals",  label: "Access Approvals", icon: UserCheck },
 ];
 
-// Live clock for the header: re-renders every second.
-function Clock() {
-  const [now, setNow] = useState(new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id); // stop the timer when the layout unmounts
-  }, []);
-  return (
-    <span className="text-sm tabular-nums text-gray-500 dark:text-gray-400">
-      <span className="hidden sm:inline">{now.toLocaleDateString()}</span> 
-      {now.toLocaleTimeString()}
-    </span>
-  );
-}
 
 export default function AdminLayout() {
   const navigate = useNavigate();
@@ -75,33 +62,7 @@ export default function AdminLayout() {
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100">
       {/* HEADER: always visible*/}
-      <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-gray-200 bg-white px-4 dark:border-gray-700 dark:bg-gray-800">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setOpen((o) => !o)}
-            aria-label="Toggle sidebar"
-            aria-expanded={open}
-            className="rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-gray-700"
-          >
-          <Menu size={24} />
-          </button>
-          <div className="flex items-baseline gap-2">
-            <h1 className="text-lg font-extrabold tracking-tight">TRAVIS</h1>
-            <span className="hidden text-xs text-gray-500 dark:text-gray-400 sm:inline">Admin Console</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Clock />
-          <button
-            onClick={toggle}
-            aria-label="Toggle dark or light mode"
-            className="rounded-lg p-2 hover:bg-gray-100 dark:hover:bg-gray-700"
-          >
-            {theme === "dark" ? <Sun size={22} /> : <Moon size={22} />}
-          </button>
-        </div>
-      </header>
+      <pageHeader isDark={theme === "dark"} onToggleTheme={toggle} menuOpen={open} onToggleMenu={() => setOpen((o) => !o)} />
 
       <div className="flex">
         {/* Phone only: dim backdrop, click to close */}

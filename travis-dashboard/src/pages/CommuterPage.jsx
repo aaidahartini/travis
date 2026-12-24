@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-
+import { useState } from "react";
 import Header from "../components/common/Header";
 import SummaryCard from "../components/common/SummaryCard";
 import DailyPatternChart from "../components/common/DailyPatternCharts";
@@ -10,22 +9,12 @@ import { locations, hourlyByLocation } from "../data/mockData";
 import { getStatus } from "../utils/congestion";
 
 import { Link } from "react-router-dom";
+import useTheme from "../hooks/useTheme";
 
 function CommuterPage() {
-  const [isDark, setIsDark] = useState(() => {
-    const savedTheme = localStorage.getItem("travis-theme");
-    return savedTheme !== null ? savedTheme === "dark" : false;
-  });
-
-  const [selected, setSelected] = useState("all");
-
-  useEffect(() => {
-    localStorage.setItem("travis-theme", isDark ? "dark" : "light");
-  }, [isDark]);
-
-  function toggleTheme() {
-    setIsDark((current) => !current);
-  }
+  const { theme, toggle } = useTheme();
+  const isDark = theme === "dark";
+  const [selected, setSelected ] = useState("all");
 
   const overallHourlyData = Array.from({ length: 24 }, (_, hour) => {
     const total = locations.reduce((sum, location) => {
@@ -77,7 +66,7 @@ function CommuterPage() {
     <div className={isDark ? "dark" : ""}>
       <div className="min-h-screen bg-slate-100 text-slate-900 transition-colors duration-300 dark:bg-slate-950 dark:text-slate-100">
 
-        <Header isDark={isDark} onToggleTheme={toggleTheme} />
+        <Header isDark={isDark} onToggleTheme={toggle} />
 
         <div className="grid grid-cols-1 gap-4 p-3 sm:grid-cols-2 xl:grid-cols-4">
           <SummaryCard title="Peak Hour" value={peakHourLabel} />
