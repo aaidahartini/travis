@@ -118,7 +118,7 @@ function CommuterPage() {
           ))}
         </div>
         <footer className="py-6 text-center text-xs text-gray-400">
-          TRAVIS · UNIMAS FYP 2026 ·{" "}
+          Traffic Data Visualization · by aaida ·{" "}
           <Link to="/admin/login" className="opacity-60 hover:opacity-100 hover:underline">Admin</Link>
         </footer>
       </div>

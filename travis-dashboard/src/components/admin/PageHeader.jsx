@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { Menu } from "lucide-react";
+import { Menu, Sun, Moon } from "lucide-react";
 
-function pageHeader({isDark, onToggleTheme, menuOpen, onToggleMenu}){
+function PageHeader({isDark, onToggleTheme, menuOpen, onToggleMenu}){
     const [now, setNow] = useState(new Date());
     useEffect(() =>{
         const interval = setInterval(() =>{
@@ -40,7 +40,7 @@ function pageHeader({isDark, onToggleTheme, menuOpen, onToggleMenu}){
             title={`Switch to ${isDark ? "light" : "dark"} mode`}
             className="rounded-full border border-slate-300 p-2 text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-            {isDark ? "☀️" : "🌙"}
+            {isDark ? <Sun size={24} /> : <Moon size={24} />}
             </button>
             <div className="flex flex-col items-end">
             <span className="text-xl font-semibold">{now.toLocaleTimeString()}</span>
@@ -50,4 +50,4 @@ function pageHeader({isDark, onToggleTheme, menuOpen, onToggleMenu}){
         </header>
     );
 }
-export default pageHeader;
+export default PageHeader;

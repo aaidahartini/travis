@@ -94,16 +94,23 @@ export default function Locations() {
         message: `${l.name} still has ${used} device(s). Remove them in Sensor Nodes first.`,
       });
     } else {
-      setDialog({type: "confirm", title: "Remove location?", message: `Are you sure you want to remove ${l.name}?`, onConfirm: () => doRemove(l)});
+      setDialog({
+        type: "confirm", 
+        title: "Remove location?", 
+        message: `Are you sure you want to remove ${l.name}? This cannot be undone.`,
+        code: l.code,
+        name: l.name,
+      });
     }
-  };
+  } 
 
   const doRemove = async () => {
+    const { code, name } = dialog
     try {
-      await remove(ref(db, `route_segments/${modal.loc.code}`));
-      setModal(null);
+      await remove(ref(db, `route_segments/${code}`));
+      setDialog(null);
     } catch (err) {
-      setDialog({type: "info", title: "Error removing location", message: err.message});
+      setDialog({type: "info", title: "Error removing location", message: `${name}: ${err.message}`});
     }
   };
 
@@ -165,7 +172,12 @@ export default function Locations() {
         <MessageDialog title={dialog.title} message={dialog.message} onClose={() => setDialog(null)} />
       )}
       {dialog?.type === "confirm" && (
-        <ConfirmDialog title={dialog.title} message={`Remove ${dialog.loc.name}? This cannot be undone.`} confirmLabel="Remove" onConfirm={doRemove} onClose={() => setDialog(null)} />
+        <ConfirmDialog 
+        title={dialog.title} 
+        message= {dialog.message}
+        confirmLabel="Remove" 
+        onConfirm={doRemove} 
+        onClose={() => setDialog(null)} />
       )}
     </div>
   );
